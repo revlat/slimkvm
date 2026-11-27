@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--name--> – slimkvm setup</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="login">
+<form method="post" action="/setup">
+  <h1><!--name--></h1>
+  <p class="hint">slimkvm setup</p>
+  <p class="hint">Choose the password. The setup code is on the KVM host:
+    <code>sudo cat /var/lib/slimkvm/setup-code</code> (install.sh also printed it).</p>
+  <p class="message"><!--message--></p>
+  <input name="code" placeholder="Setup code" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus required>
+  <input type="password" name="password" placeholder="New password (12+ characters)" autocomplete="new-password" minlength="12" required>
+  <input type="password" name="repeat" placeholder="Repeat password" autocomplete="new-password" minlength="12" required>
+  <button>Set password</button>
+</form>
+</body>
+</html>

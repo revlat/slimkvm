@@ -1,0 +1,22 @@
+Package: slimkvm
+Version: @VERSION@
+Architecture: all
+Maintainer: @MAINTAINER@
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.11), ffmpeg, openssl, passwd, systemd
+Recommends: python3-qrcode, vainfo
+Suggests: tesseract-ocr-deu, tesseract-ocr-eng
+Suggests: intel-media-va-driver | mesa-va-drivers | i965-va-driver-shaders, lego
+Section: admin
+Priority: optional
+Description: small self-contained IP-KVM (browser, HDMI capture card, CH9329)
+ Video, keyboard and mouse of another computer in the browser: an HDMI capture
+ card, a CH9329 keyboard/mouse emulator and optionally a relay on the power
+ button. H.264 encoded on the GPU (VA-API), decoded by the browser.
+ .
+ Python standard library and Debian packages only. Login with password and
+ optional TOTP, set up in the browser with a one-time setup code; optional
+ single sign-on through a proxy and client certificates (mTLS).
+ .
+ After the installation: put the devices into /etc/slimkvm/slimkvm.conf and
+ open https://<host>/ (setup code: /var/lib/slimkvm/setup-code).

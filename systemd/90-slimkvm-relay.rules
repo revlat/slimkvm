@@ -1,0 +1,4 @@
+# USB HID relay for slimkvm ("USBRelay1/2/4/8", USB ID 16c0:05df): /dev/usbrelay, usable by slimkvm.
+# Other ID: change idVendor/idProduct (lsusb). Install to /etc/udev/rules.d/, then
+# udevadm control --reload && udevadm trigger --subsystem-match=hidraw
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="16c0", ATTRS{idProduct}=="05df", GROUP="slimkvm", MODE="0660", SYMLINK+="usbrelay"

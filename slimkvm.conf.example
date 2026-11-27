@@ -1,0 +1,99 @@
+# /etc/slimkvm/slimkvm.conf (root:slimkvm, mode 0640). Created from slimkvm.conf.example at the first
+# installation (install.sh or the package) and kept afterwards; new options: see ADVANCED.md.
+
+[server]
+listen = 0.0.0.0
+port = 443
+# Who may connect: networks/addresses, separated by spaces. Default: all private ranges. The host itself
+# (localhost) always may. Others: the connection is closed and logged ("refused ... not in [server] allow"),
+# e.g. a VPN outside the private ranges like Tailscale (100.64.0.0/10), or global IPv6 addresses of your
+# LAN (these also need the systemd drop-in in ADVANCED.md). Fewer is fine too, e.g. only your admin
+# network and VPN. A typo stops slimkvm with a message (journalctl -u slimkvm): fix it, then start it.
+#allow = 192.168.1.0/24 10.8.0.0/24 100.64.0.0/10
+cert = /etc/slimkvm/tls.crt
+key = /etc/slimkvm/tls.key
+# HSTS, only with a trusted certificate (Let's Encrypt, see ADVANCED.md): seconds the browser insists on HTTPS
+# and refuses to click through certificate warnings for this name (31536000 = 1 year). 0 = off.
+hsts_seconds = 0
+#hsts_subdomains = no
+# Optional client certificates (mTLS): only devices with a certificate of this CA get in at all.
+# First: slimkvm.py ca init, ca issue <device>, import the .p12 – then remove the # (see ADVANCED.md).
+#client_ca = /etc/slimkvm/client-ca.pem
+# Password and two-factor login are not here: they are set on the page (first start: /setup with the
+# setup code from the installer or /var/lib/slimkvm/setup-code) and kept in /var/lib/slimkvm/auth.json.
+#state = /var/lib/slimkvm
+# Name of this KVM in the authenticator app (default: host name)
+#name = kvm
+# A session ends after session_hours, or after idle_minutes without input (keys, mouse, buttons)
+session_hours = 8
+idle_minutes = 30
+
+[video]
+# Capture card, better /dev/v4l/by-id/...
+device = /dev/video0
+# Raw frames, so the GPU converts them (MJPEG would have to be decoded on the CPU)
+input_format = yuyv422
+resolution = 1920x1080
+capture_fps = 30
+# What the encoder sends. 25 fps is plenty for a console and within reach of small GPUs too;
+# a stronger GPU may send 30 (the capture card's rate at most).
+fps = 25
+bitrate = 4M
+maxrate = 6M
+# vaapi (Intel/AMD GPU) or libx264 (CPU, needs a fast one)
+encoder = vaapi
+# Quality levels to choose on the page ("high" = the values above): <width>x<height> <fps> <bitrate> <maxrate>,
+# "same" = capture resolution. Defaults:
+#medium = same 15 2M 3M
+#low = 1280x720 15 1M 1500k
+render_device = /dev/dri/renderD128
+# Intel before Broadwell/Cherry Trail: i965 (package i965-va-driver-shaders for encoding)
+# Only for those (driver i965); leave it out for newer Intel (iHD) and AMD:
+#libva_driver = i965
+
+[hid]
+# CH9329 behind a USB serial adapter. Default speed of the chip: 9600.
+device = /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+baud = 9600
+
+[ocr]
+# Text recognition of the paused picture, runs in the browser (tesseract.js). console: the model for console,
+# BIOS and GRUB fonts that comes with slimkvm (console-ocr). Others: installed tesseract-ocr-<lang> packages
+# from tessdata (only their models are used), joined with +, e.g. console+eng. Each one costs time.
+lang = console
+tessdata = /usr/share/tesseract-ocr/5/tessdata
+
+# Optional power relay: remove the # of the section and its keys (without it: no power menu)
+#[relay]
+# Optional relay on the target's power button (press, hold = hard off, power cycle).
+# Wiring: the relay's COM and NO (normally open) terminals parallel to the power button.
+# Without this section there is no power menu. Types (see ADVANCED.md, none tested with hardware yet):
+#   hid        USB HID "USBRelay1/2/4/8" (16c0:05df), device /dev/usbrelay from systemd/90-slimkvm-relay.rules
+#   lcus       LC Technology LCUS (CH340), most common serial board
+#   modbus     Modbus RTU relay board (RS485)
+#type = hid
+#device = /dev/usbrelay
+# Serial types: device /dev/serial/by-id/... – two CH340 adapters without serial number (CH9329 cable
+# and relay) get the same by-id name, then use /dev/serial/by-path/... (the USB port)
+#channel = 1
+#baud = 9600
+# modbus only:
+#address = 1
+#parity = none
+# "Power": short press (on, or a clean ACPI shutdown). "Hold": long press, hard off. Seconds, max. 30.
+#press_seconds = 0.5
+#hold_seconds = 5
+# "Power cycle": hold, then this many seconds off, then press again
+#cycle_off_seconds = 10
+
+# Optional single sign-on through a reverse proxy (Authelia, Authentik, oauth2-proxy, Caddy/Traefik/nginx
+# with forward auth), see ADVANCED.md. The proxy logs users in and passes the name; slimkvm believes it only
+# from trusted_proxies. Without this section: slimkvm's own login only.
+#[sso]
+#header = Remote-User
+#groups_header = Remote-Groups
+#allowed_groups = kvm
+#trusted_proxies = 127.0.0.1 ::1
+#forwarded_for = yes
+#local_login = yes
+#logout_url = https://auth.example.org/logout

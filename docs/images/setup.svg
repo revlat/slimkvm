@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15">
+  <title>slimkvm hardware setup</title>
+  <rect width="960" height="400" rx="12" fill="#fafafa"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- target -->
+  <rect x="30" y="60" width="250" height="280" rx="10" fill="#fff" stroke="#999"/>
+  <text x="155" y="90" text-anchor="middle" font-weight="600" font-size="17">Target computer</text>
+  <text x="155" y="110" text-anchor="middle" fill="#666" font-size="13">the server you rescue</text>
+  <rect x="55" y="135" width="200" height="40" rx="6" fill="#eef3fb" stroke="#7a9cc6"/>
+  <text x="155" y="160" text-anchor="middle">HDMI out</text>
+  <rect x="55" y="195" width="200" height="40" rx="6" fill="#eef7ee" stroke="#7aa77a"/>
+  <text x="155" y="214" text-anchor="middle">USB port</text>
+  <text x="155" y="229" text-anchor="middle" fill="#666" font-size="12">CH9329 module plugged in</text>
+  <rect x="55" y="255" width="200" height="40" rx="6" fill="#fbf1ea" stroke="#c99a70" stroke-dasharray="5 3"/>
+  <text x="155" y="280" text-anchor="middle">power button header</text>
+
+  <!-- kvm host -->
+  <rect x="410" y="60" width="260" height="280" rx="10" fill="#fff" stroke="#999"/>
+  <text x="540" y="90" text-anchor="middle" font-weight="600" font-size="17">KVM host</text>
+  <text x="540" y="110" text-anchor="middle" fill="#666" font-size="13">small PC, Debian 13, slimkvm</text>
+  <rect x="435" y="135" width="210" height="40" rx="6" fill="#eef3fb" stroke="#7a9cc6"/>
+  <text x="540" y="160" text-anchor="middle">USB HDMI capture card</text>
+  <rect x="435" y="195" width="210" height="40" rx="6" fill="#eef7ee" stroke="#7aa77a"/>
+  <text x="540" y="220" text-anchor="middle">USB serial adapter</text>
+  <rect x="435" y="255" width="210" height="40" rx="6" fill="#fbf1ea" stroke="#c99a70" stroke-dasharray="5 3"/>
+  <text x="540" y="280" text-anchor="middle">USB relay (optional)</text>
+
+  <!-- browser -->
+  <rect x="790" y="150" width="140" height="100" rx="10" fill="#fff" stroke="#999"/>
+  <text x="860" y="190" text-anchor="middle" font-weight="600" font-size="17">Browser</text>
+  <text x="860" y="212" text-anchor="middle" fill="#666" font-size="13">LAN or VPN</text>
+
+  <!-- links -->
+  <line x1="255" y1="155" x2="433" y2="155" stroke="#555" stroke-width="2" marker-end="url(#a)"/>
+  <text x="344" y="146" text-anchor="middle" font-size="13">HDMI cable</text>
+  <line x1="433" y1="215" x2="257" y2="215" stroke="#555" stroke-width="2" marker-end="url(#a)"/>
+  <text x="344" y="206" text-anchor="middle" font-size="13">TX, RX, GND</text>
+  <text x="344" y="235" text-anchor="middle" fill="#666" font-size="12">keyboard + mouse</text>
+  <line x1="433" y1="275" x2="257" y2="275" stroke="#555" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <text x="344" y="266" text-anchor="middle" font-size="13">2 wires (COM, NO)</text>
+  <line x1="672" y1="200" x2="788" y2="200" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="730" y="190" text-anchor="middle" font-size="13">HTTPS</text>
+
+  <text x="480" y="378" text-anchor="middle" fill="#666" font-size="13">H.264 video encoded on the host's GPU, decoded in the browser · keys and mouse as a real USB keyboard · dashed: optional</text>
+</svg>

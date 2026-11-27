@@ -1,0 +1,39 @@
+# Files of an installation: <source in the repository> <destination> <mode>.
+# Read by packaging/stage.sh (install.sh and the package) and the Ansible role, so all install exactly the same.
+# Not listed: /etc/slimkvm (config, certificate: slimkvm-setup creates them) and VERSION (packaging/version.sh).
+# The udev rule gives the slimkvm group the usual HID relay (16c0:05df); another USB ID: a rule with the same
+# name in /etc/udev/rules.d overrides it.
+slimkvm.py                                      /opt/slimkvm/slimkvm.py                                      0644
+auth.py                                         /opt/slimkvm/auth.py                                         0644
+ca.py                                           /opt/slimkvm/ca.py                                           0644
+video.py                                        /opt/slimkvm/video.py                                        0644
+hid.py                                          /opt/slimkvm/hid.py                                          0644
+ch9329.py                                       /opt/slimkvm/ch9329.py                                       0644
+relay.py                                        /opt/slimkvm/relay.py                                        0644
+sso.py                                          /opt/slimkvm/sso.py                                          0644
+slimkvm-events                                  /opt/slimkvm/slimkvm-events                                  0755
+slimkvm-setup                                   /opt/slimkvm/slimkvm-setup                                   0755
+slimkvm.conf.example                            /opt/slimkvm/slimkvm.conf.example                            0644
+web/index.html                                  /opt/slimkvm/web/index.html                                  0644
+web/login.html                                  /opt/slimkvm/web/login.html                                  0644
+web/setup.html                                  /opt/slimkvm/web/setup.html                                  0644
+web/app.js                                      /opt/slimkvm/web/app.js                                      0644
+web/ocr.js                                      /opt/slimkvm/web/ocr.js                                      0644
+web/ocr-host.js                                 /opt/slimkvm/web/ocr-host.js                                 0644
+web/account.js                                  /opt/slimkvm/web/account.js                                  0644
+web/style.css                                   /opt/slimkvm/web/style.css                                   0644
+web/vendor/tesseract/tesseract.min.js           /opt/slimkvm/web/vendor/tesseract/tesseract.min.js           0644
+web/vendor/tesseract/worker.min.js              /opt/slimkvm/web/vendor/tesseract/worker.min.js              0644
+web/vendor/tesseract/tesseract-core-simd-lstm.wasm.js /opt/slimkvm/web/vendor/tesseract/tesseract-core-simd-lstm.wasm.js 0644
+web/vendor/tesseract/LICENSE                    /opt/slimkvm/web/vendor/tesseract/LICENSE                    0644
+web/vendor/tesseract/LICENSE.tesseract.js-core     /opt/slimkvm/web/vendor/tesseract/LICENSE.tesseract.js-core     0644
+web/vendor/tesseract/tesseract.min.js.LICENSE.txt  /opt/slimkvm/web/vendor/tesseract/tesseract.min.js.LICENSE.txt  0644
+web/vendor/tesseract/worker.min.js.LICENSE.txt     /opt/slimkvm/web/vendor/tesseract/worker.min.js.LICENSE.txt     0644
+web/vendor/tesseract/VERSION                    /opt/slimkvm/web/vendor/tesseract/VERSION                    0644
+web/vendor/console-ocr/console.traineddata      /opt/slimkvm/web/vendor/console-ocr/console.traineddata      0644
+web/vendor/console-ocr/LICENSE                  /opt/slimkvm/web/vendor/console-ocr/LICENSE                  0644
+web/vendor/console-ocr/NOTICE                   /opt/slimkvm/web/vendor/console-ocr/NOTICE                   0644
+web/vendor/console-ocr/VERSION                  /opt/slimkvm/web/vendor/console-ocr/VERSION                  0644
+systemd/slimkvm.service                         /usr/lib/systemd/system/slimkvm.service                      0644
+systemd/slimkvm-events.service                  /usr/lib/systemd/system/slimkvm-events.service               0644
+systemd/90-slimkvm-relay.rules                  /usr/lib/udev/rules.d/90-slimkvm-relay.rules                 0644

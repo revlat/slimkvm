@@ -1,0 +1,10 @@
+#!/bin/sh
+# slimkvm package: stop the services when it is removed (not on upgrades: postinst restarts them, and a
+# stop waits for a running power action itself)
+set -e
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now slimkvm-events.service slimkvm.service >/dev/null 2>&1 || true
+fi
+# Python's cache from root running slimkvm.py auth/check: before dpkg removes the files, or /opt/slimkvm stays
+[ "$1" = remove ] && rm -rf /opt/slimkvm/__pycache__
+exit 0

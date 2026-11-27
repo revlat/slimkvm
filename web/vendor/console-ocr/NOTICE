@@ -1,0 +1,9 @@
+console-ocr
+Copyright 2026 revlat
+
+model/console.traineddata and model/float/console.traineddata are modified versions of
+eng.traineddata from https://github.com/tesseract-ocr/tessdata_best (Apache License 2.0, the
+Tesseract OCR authors). Changes: the LSTM was fine-tuned on generated pictures of console fonts
+(see README.md); the integer model was made from that with lstmtraining --convert_to_int.
+
+Fonts used to draw the training pictures are listed in FONTS.md; no font is contained in the model.

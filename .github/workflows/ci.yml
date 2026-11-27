@@ -1,0 +1,30 @@
+# CI on GitHub: the same as .forgejo/workflows/ci.yml (which Forgejo uses instead of this file), in the same
+# Debian 13 container. The work is in ci/*.sh. Actions pinned to commits, the version in the comment.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: node:22-trixie
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - run: ci/test.sh
+  deb:
+    needs: test
+    runs-on: ubuntu-latest
+    container: node:22-trixie
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          fetch-depth: 0
+      - run: ci/deb.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: slimkvm-deb
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS

@@ -1,0 +1,20 @@
+#!/bin/sh
+# slimkvm package: "remove" keeps config, certificate and login data; "purge" deletes them. The system user
+# stays (Debian's habit: files of it elsewhere keep a known owner).
+set -e
+if [ "$1" = purge ]; then
+    if [ -d /etc/slimkvm/ca ]; then
+        # The client CA (mTLS) cannot be made again without invalidating every device certificate
+        backup=/var/backups/slimkvm-ca.$(date +%Y%m%d-%H%M%S)
+        (umask 077; cp -a /etc/slimkvm/ca "$backup")
+        echo "slimkvm: the client CA was copied to $backup before deleting /etc/slimkvm"
+    fi
+    rm -rf /etc/slimkvm /var/lib/slimkvm /var/lib/slimkvm-events
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload >/dev/null 2>&1 || true
+fi
+exit 0

@@ -1,0 +1,5 @@
+tesseract.js 7.0.0 (sha512-exPBkd+z+wM1BuMkx/Bjv43OeLBxhL5kKWsz/9JY+DXcXdiBjiAch0V49QR3oAJqCaL5qURE0vx9Eo+G5YE7mA==)
+tesseract.js-core 7.0.0 (sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw==)
+From registry.npmjs.org via dev/vendor-tesseract-js.sh. Apache-2.0: LICENSE (tesseract.js),
+LICENSE.tesseract.js-core (the Tesseract engine compiled to WebAssembly); the libraries bundled into the
+minified files: *.min.js.LICENSE.txt.

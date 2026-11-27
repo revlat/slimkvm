@@ -1,0 +1,29 @@
+# CI on Forgejo: tests, then the Debian package, tried in the container and kept as an artifact.
+# The work is in ci/*.sh; .github/workflows/ci.yml is the same for GitHub (only runs-on and the artifact action differ).
+# Actions pinned to commits (the same on GitHub and Forgejo's mirror), the version in the comment.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: docker              # a runner with node:22-trixie (Debian 13), as root
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - run: ci/test.sh
+  deb:
+    needs: test
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          fetch-depth: 0         # tags and history for the version (packaging/version.sh) and the upgrade test
+      - run: ci/deb.sh
+      - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5   # v3 (Forgejo: v4 needs GitHub's service)
+        with:
+          name: slimkvm-deb
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS

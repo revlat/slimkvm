@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slimkvm</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <strong id="host" title="The machine this KVM controls">slimkvm</strong>
+  <span id="video" class="badge">Video</span>
+  <select id="quality" title="Picture quality, for everyone watching (the stream restarts)"></select>
+  <span id="hid" class="badge">Keyboard</span>
+  <details id="keys">
+    <summary title="Key combinations your browser or system would catch">Keys</summary>
+    <div>
+      <span class="group">Switch console</span>
+      <div class="row">
+        <button data-keys="ControlLeft AltLeft F1">Ctrl+Alt+F1</button>
+        <button data-keys="ControlLeft AltLeft F2">Ctrl+Alt+F2</button>
+        <button data-keys="ControlLeft AltLeft F3">Ctrl+Alt+F3</button>
+        <button data-keys="ControlLeft AltLeft F4">Ctrl+Alt+F4</button>
+        <button data-keys="ControlLeft AltLeft F5">Ctrl+Alt+F5</button>
+        <button data-keys="ControlLeft AltLeft F6">Ctrl+Alt+F6</button>
+        <button data-keys="ControlLeft AltLeft F7">Ctrl+Alt+F7</button>
+      </div>
+      <span class="group">Desktop</span>
+      <div class="row">
+        <button data-keys="AltLeft Tab">Alt+Tab</button>
+        <button data-keys="MetaLeft">Super</button>
+        <button data-keys="PrintScreen">PrintScreen</button>
+        <button data-keys="AltLeft F4" data-ask="closes the active window">Alt+F4</button>
+      </div>
+      <span class="group">System</span>
+      <div class="row">
+        <button class="danger" data-keys="ControlLeft AltLeft Delete" data-ask="may restart the machine">Ctrl+Alt+Del</button>
+        <button class="danger" data-keys="ControlLeft AltLeft Backspace" data-ask="may end the graphical session">Ctrl+Alt+Backspace</button>
+      </div>
+    </div>
+  </details>
+  <details id="paste">
+    <summary>Type text</summary>
+    <div>
+      <textarea id="text" rows="5" cols="40" spellcheck="false" placeholder="Text is typed on the target"></textarea>
+      <label>Target layout
+        <select id="layout"><option value="de">German</option><option value="us">US (BIOS)</option></select>
+      </label>
+      <button id="type">Type</button>
+      <button id="stoptype" title="Drop what is not typed yet">Stop</button>
+      <span id="typed"></span>
+    </div>
+  </details>
+  <button id="ocr" title="Pause the picture and recognise its text (Esc: back to live)">⏸ OCR</button>
+  <button id="shot">Screenshot</button>
+  <button id="full">Fullscreen</button>
+  <details id="account">
+    <summary>Account</summary>
+    <div>
+      <p id="account-managed" class="hint" hidden>Password and two-factor login are managed by the administrator
+        (Ansible) and cannot be changed here.</p>
+      <section>
+        <h2>Password</h2>
+        <input type="password" id="pw-old" placeholder="Current password" autocomplete="current-password">
+        <input type="password" id="pw-new" placeholder="New password (12+ characters)" autocomplete="new-password">
+        <input type="password" id="pw-repeat" placeholder="Repeat new password" autocomplete="new-password">
+        <input id="pw-code" class="needs-totp" placeholder="Code from the app" inputmode="numeric" autocomplete="one-time-code">
+        <button id="pw-save">Change password</button>
+        <p class="hint">Other sessions are logged out.</p>
+      </section>
+      <section>
+        <h2>Two-factor login</h2>
+        <p id="totp-state">…</p>
+        <div id="totp-setup" hidden>
+          <p class="hint">Add this key to an authenticator app (scan or type it), then confirm with a code.</p>
+          <div id="totp-qr"></div>
+          <code id="totp-secret"></code>
+          <input type="password" id="totp-pw" placeholder="Current password" autocomplete="current-password">
+          <input id="totp-code" placeholder="Code from the app" inputmode="numeric" autocomplete="one-time-code">
+          <button id="totp-confirm">Switch on</button>
+        </div>
+        <div id="totp-off" hidden>
+          <input type="password" id="off-pw" placeholder="Current password" autocomplete="current-password">
+          <input id="off-code" placeholder="Code from the app" inputmode="numeric" autocomplete="one-time-code">
+          <button id="totp-disable" class="danger">Switch off</button>
+        </div>
+        <button id="totp-start">Set up…</button>
+      </section>
+      <p id="account-msg" class="message"></p>
+    </div>
+  </details>
+  <details id="relay" hidden>
+    <summary id="relay-label">⏻ Power</summary>
+    <div>
+      <button data-action="press">Press the power button <span class="hint">switch on, or shut down cleanly</span></button>
+      <button data-action="hold" class="danger">Hold <span class="hint">hard off, like pulling the plug</span></button>
+      <button data-action="cycle" class="danger">Power cycle <span class="hint">hard off, wait, switch on again</span></button>
+      <p id="relay-msg" class="message"></p>
+    </div>
+  </details>
+  <form method="post" action="/logout"><button id="logout">Log out</button></form>
+</header>
+<main id="screen" tabindex="0">
+  <canvas id="stream" width="1920" height="1080"></canvas>
+  <div id="hint">Click into the picture to control the target</div>
+  <div id="offline" hidden><span>Connection lost – reconnecting…</span></div>
+  <div id="ocrlayer" hidden></div>
+  <div id="ocrbar" hidden></div>
+  <!-- OCR status over the picture, not in the header (the header must not jump when pausing) -->
+  <div id="ocrstatus" hidden><span id="ocrinfo"></span><button id="copyall" hidden>Copy all</button></div>
+</main>
+<!-- outside <main>: typing here must not go to the target -->
+<!-- one dialog for everything that acts on the target at once (power, dangerous keys) -->
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 id="cf-title"></h2>
+    <p id="cf-text"></p>
+    <input id="cf-code" placeholder="Code from the authenticator app" inputmode="numeric" autocomplete="one-time-code">
+    <!-- OK first in the source: Enter in the code field confirms; shown right of Cancel by CSS -->
+    <div class="buttons"><button value="ok" id="cf-ok" class="danger"></button> <button value="cancel" id="cf-cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+<div id="lockbar" hidden>
+  <div id="idlewarn">Control locks in <b id="idletime"></b> without input (the picture stays).
+    <button id="keep">Keep control</button></div>
+  <form id="unlock" hidden>
+    <span>Control locked after a while without input – the picture keeps running.</span>
+    <span id="unlock-local">
+      <input type="password" id="unlock-pw" placeholder="Password" autocomplete="current-password">
+      <input id="unlock-code" placeholder="Code" inputmode="numeric" autocomplete="one-time-code" size="7">
+      <button>Unlock</button>
+    </span>
+    <button type="button" id="unlock-reload" hidden>Reload to continue</button>
+    <span id="unlock-msg" class="message"></span>
+  </form>
+</div>
+</body>
+</html>

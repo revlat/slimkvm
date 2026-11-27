@@ -1,0 +1,33 @@
+# Forwards slimkvm's events (logins, relay) to a notification command. Optional: only with
+# /etc/slimkvm/events.env, e.g.  SLIMKVM_NOTIFY=/usr/local/sbin/notify-gotify
+# Root: reads the journal and may call scripts that read root-only tokens (e.g. a Gotify app token).
+# Sandboxed as far as that allows: read-only system, no devices, no kernel tunables.
+[Unit]
+Description=slimkvm events -> notifications
+After=slimkvm.service
+ConditionPathExists=/etc/slimkvm/events.env
+
+[Service]
+EnvironmentFile=/etc/slimkvm/events.env
+ExecStart=/opt/slimkvm/slimkvm-events
+StateDirectory=slimkvm-events
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

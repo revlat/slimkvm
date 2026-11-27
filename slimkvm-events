@@ -1,0 +1,63 @@
+#!/bin/sh
+# slimkvm-events: forwards slimkvm's "event: ..." journal lines to a notification command.
+# Runs outside slimkvm's sandbox (slimkvm itself may not reach the internet), see systemd/slimkvm-events.service.
+#
+# The command is called as:  $SLIMKVM_NOTIFY "<title>" "<text>" <priority 1-10>
+# e.g. a Gotify, ntfy or mail script. It should return quickly; it runs in the background.
+# Only events with at least SLIMKVM_NOTIFY_MIN (default 3) are sent: watching, input and quality changes are
+# below it (set 2 to get "someone watches" and "keyboard/mouse in use", 1 for everything).
+set -u
+set -f   # no file name expansion of journal text
+: "${SLIMKVM_NOTIFY:?set SLIMKVM_NOTIFY in /etc/slimkvm/events.env}"
+name=${SLIMKVM_NAME:-$(hostname)}
+min=${SLIMKVM_NOTIFY_MIN:-3}
+
+# The cursor file remembers the last line read: events while this service restarts are not lost.
+# (The first start begins at the end of the journal, not with old events.)
+cursor=/var/lib/slimkvm-events/cursor
+[ -s "$cursor" ] || journalctl -u slimkvm.service -n 0 --cursor-file="$cursor" -q >/dev/null 2>&1
+journalctl -u slimkvm.service -f -o cat --no-pager --cursor-file="$cursor" | while IFS= read -r line; do
+    case $line in "event: "*) ;; *) continue ;; esac
+    # event: <kind> <what> <address> [detail]
+    set -- ${line#event: }
+    kind=${1:-}; what=${2:-}; addr=${3:-?}; detail=${4:-}
+    case "$kind $what" in
+        "login ok")      title="Login";                      prio=5 ;;
+        "login failed")  title="Login failed";               prio=6 ;;
+        "login sso")     title="Login (single sign-on)";     prio=5 ;;
+        "login locked")  title="Address locked after wrong attempts"; prio=8 ;;
+        "unlock ok")     title="Input unlocked after idle time"; prio=3 ;;
+        "unlock failed") title="Wrong password when unlocking input"; prio=6 ;;
+        "relay press")   title="Power button pressed";       prio=8 ;;
+        "relay hold")    title="Power button held (hard off)"; prio=9 ;;
+        "relay cycle")   title="Power cycle (hard off, then on)"; prio=9 ;;
+        "relay failed")  title="Relay failed ($detail)";     prio=8 ;;
+        "relay denied")  title="Power button refused: wrong code ($detail)"; prio=8 ;;
+        "logout ok")     title="Logout";                     prio=3 ;;
+        "health failed") title="PROBLEM: $detail not working for 5 minutes"; prio=8 ;;
+        "health ok")     title="$detail works again";        prio=5 ;;
+        "cert expires")  title="Certificate expires in $detail days"; prio=7 ;;
+        "session ended") title="Session ended after wrong codes ($detail)"; prio=7 ;;
+        "mtls revoked")  title="Revoked client certificate refused ($detail)"; prio=8 ;;
+        "setup done")    title="Password set (first setup)"; prio=8 ;;
+        "setup failed")  title="Wrong setup code";           prio=7 ;;
+        "account password") title="Password changed";        prio=8 ;;
+        "account totp-on")  title="Two-factor login switched on";  prio=7 ;;
+        "account totp-off") title="Two-factor login switched OFF"; prio=9 ;;
+        "account failed")   title="Wrong password in account settings"; prio=7 ;;
+        "view start")    title="Somebody started watching";  prio=2 ;;
+        "input start")   title="Keyboard/mouse in use";      prio=2 ;;
+        "view end")      title="Viewer left after $detail";  prio=1 ;;
+        "quality "*)     title="Video quality: $what";       prio=1 ;;
+        *)               title="$kind $what";                prio=5 ;;
+    esac
+    [ "$prio" -ge "$min" ] 2>/dev/null || continue
+    # In the background, one retry; a failure goes to this service's journal instead of nowhere
+    (
+        for try in 1 2; do
+            "$SLIMKVM_NOTIFY" "$name: slimkvm $title" "from $addr at $(date '+%H:%M')" "$prio" </dev/null >/dev/null 2>&1 && exit 0
+            [ "$try" = 1 ] && sleep 30
+        done
+        echo "notification failed: $title (from $addr)" >&2
+    ) &
+done

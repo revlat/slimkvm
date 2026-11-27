@@ -1,0 +1,19 @@
+#!/bin/sh
+# slimkvm package: set up the host like install.sh does (slimkvm-setup). The first installation enables
+# and starts the service; an upgrade only restarts it if it runs, so a disabled or masked one stays so.
+set -e
+if [ "$1" = configure ]; then
+    # Units from an earlier install.sh in /etc/systemd/system would hide the package's ones: set aside
+    for u in slimkvm.service slimkvm-events.service; do
+        if [ -e "/etc/systemd/system/$u" ] && [ ! -L "/etc/systemd/system/$u" ]; then
+            mv "/etc/systemd/system/$u" "/etc/systemd/system/$u.install-sh.bak"
+            echo "slimkvm: moved /etc/systemd/system/$u (from install.sh) to $u.install-sh.bak"
+        fi
+    done
+    if [ -z "$2" ]; then
+        /opt/slimkvm/slimkvm-setup --package-install
+    else
+        /opt/slimkvm/slimkvm-setup --package-upgrade
+    fi
+fi
+exit 0

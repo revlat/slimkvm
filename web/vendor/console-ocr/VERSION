@@ -1,0 +1,3 @@
+console-ocr f39a6b15860d369896b7d10ddeb4b4406f4470ca, model/console.traineddata (sha256 667d206999b70ba0868b9f08e394a148716fac5742bdbfdccf44088ea2d2c568)
+From github.com/revlat/console-ocr via dev/vendor-console-ocr.sh. Apache-2.0: LICENSE, NOTICE (derived from
+eng.traineddata of tesseract-ocr/tessdata_best).

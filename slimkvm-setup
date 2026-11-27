@@ -1,0 +1,102 @@
+#!/bin/sh
+# Prepares the host for slimkvm and (re)starts it: system user, config, certificate, udev, systemd, then
+# checks that it answers. Used by install.sh and by the Debian package (postinst), so both set up the
+# same. Safe to run again: config, certificate and login data are kept.
+#
+#   slimkvm-setup                     install.sh: enable and restart, fail if slimkvm does not answer, check
+#                                     the devices (test picture), print the setup code
+#   slimkvm-setup --package-install   first installation of the package: enable and start, only warn, point to
+#                                     the setup code instead of printing it (dpkg's output is logged)
+#   slimkvm-setup --package-upgrade   package upgrade: restart only if it runs (a disabled or masked service
+#                                     stays so), no device check (it would take the capture card mid-upgrade)
+set -eu
+mode=${1:-script}
+case $mode in script|--package-install|--package-upgrade) ;; *) echo "usage: slimkvm-setup [--package-install|--package-upgrade]" >&2; exit 2 ;; esac
+package=""
+[ "$mode" = script ] || package=1
+APP=/opt/slimkvm
+export PYTHONDONTWRITEBYTECODE=1   # no __pycache__ owned by root in /opt/slimkvm
+
+id slimkvm >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin slimkvm
+
+install -d -m 0750 -g slimkvm /etc/slimkvm
+[ -e /etc/slimkvm/slimkvm.conf ] || install -m 0640 -g slimkvm "$APP/slimkvm.conf.example" /etc/slimkvm/slimkvm.conf
+
+# The host's addresses: for the certificate and to say where to go (the name may not resolve elsewhere)
+ips=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^fe80' | grep . || true)
+if [ ! -e /etc/slimkvm/tls.key ] || [ ! -e /etc/slimkvm/tls.crt ]; then
+    # Self-signed, for the host's names and addresses: also valid when opened by IP (no DNS at hand)
+    name=$(hostname -f 2>/dev/null || hostname)
+    san="DNS:$name"
+    [ "$(hostname -s)" = "$name" ] || san="$san,DNS:$(hostname -s)"
+    for ip in $ips; do san="$san,IP:$ip"; done
+    (umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+        -subj "/CN=$name" -addext "subjectAltName=$san" \
+        -keyout /etc/slimkvm/tls.key -out /etc/slimkvm/tls.crt 2>/dev/null)
+    chmod 0644 /etc/slimkvm/tls.crt
+    chgrp slimkvm /etc/slimkvm/tls.key
+    chmod 0640 /etc/slimkvm/tls.key
+fi
+
+# Optional USB HID relay: /dev/usbrelay for the slimkvm group (rule from install.sh or the package)
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload 2>/dev/null && udevadm trigger --subsystem-match=hidraw 2>/dev/null || true
+fi
+
+if [ ! -d /run/systemd/system ]; then
+    echo "slimkvm: no systemd running here (container, chroot): service not started"
+    exit 0
+fi
+systemctl daemon-reload
+start() {   # enable and (re)start a unit, unless the admin masked it
+    if [ "$(systemctl is-enabled "$1" 2>/dev/null)" = masked ]; then
+        echo "slimkvm: $1 is masked, left alone"
+        return
+    fi
+    systemctl enable "$1"
+    systemctl restart "$1"   # slimkvm waits for a running power action itself
+}
+if [ "$mode" = --package-upgrade ]; then
+    # Keep what the admin chose: running ones get the new version, stopped or disabled ones stay so
+    systemctl try-restart slimkvm.service slimkvm-events.service
+    if ! systemctl is-active --quiet slimkvm.service; then
+        echo "slimkvm: the service is not running (disabled or stopped), not started. Start: sudo systemctl enable --now slimkvm"
+        exit 0
+    fi
+else
+    start slimkvm.service
+    # Notifications (optional): SLIMKVM_NOTIFY=<command> in /etc/slimkvm/events.env, see ADVANCED.md
+    [ -e /etc/slimkvm/events.env ] && start slimkvm-events.service
+    if ! systemctl is-active --quiet slimkvm.service; then
+        echo "slimkvm: the service is not running (masked?), nothing more to check"
+        exit 0
+    fi
+fi
+
+# Does it answer? Otherwise show why, instead of claiming it runs
+if ! python3 -BEs "$APP/slimkvm.py" check --wait 20; then
+    journalctl -u slimkvm -n 30 --no-pager || true
+    [ -n "$package" ] && { echo "slimkvm: installed, but it does not answer yet (log above)"; exit 0; }
+    exit 1
+fi
+[ "$mode" = --package-upgrade ] && exit 0   # an upgrade: answering is enough, nothing to print
+# Devices, GPU driver, a test picture (as the service user): informative, the devices may not be in the
+# config yet. Not from the package: it would take the capture card while dpkg runs; run it yourself.
+if [ "$mode" = script ]; then
+    python3 -BEs "$APP/slimkvm.py" check --devices --wait 5 || true
+fi
+
+echo
+echo "slimkvm is running. Open it in the browser (accept the self-signed certificate once):"
+echo "  https://$(hostname -f 2>/dev/null || hostname)/"
+for ip in $ips; do case $ip in *:*) echo "  https://[$ip]/" ;; *) echo "  https://$ip/" ;; esac; done
+# First start: slimkvm creates a one-time setup code, with it the password is chosen on /setup
+if [ -e /var/lib/slimkvm/setup-code ]; then
+    if [ -n "$package" ]; then
+        echo "Setup code for the first login: sudo cat /var/lib/slimkvm/setup-code"
+    else
+        echo "Setup code for the first login: $(cat /var/lib/slimkvm/setup-code)"
+    fi
+fi
+echo "Devices and options: sudo nano /etc/slimkvm/slimkvm.conf, then sudo systemctl restart slimkvm"
+echo "and sudo python3 /opt/slimkvm/slimkvm.py check --devices"

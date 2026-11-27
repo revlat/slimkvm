@@ -15,13 +15,17 @@ deb=$(packaging/build-deb.sh)
 echo "built $deb"
 dpkg-deb --info "$deb"
 
-# The previous commit's package, for the upgrade (skipped while there is none)
+# The previous commit's package, for the upgrade (skipped while there is none, or when the previous commit
+# does not build one: then this commit repairs the build, and only its own package can be tried)
 old=""
 if git cat-file -e HEAD~1:packaging/build-deb.sh 2>/dev/null; then
     git worktree add -q /tmp/prev HEAD~1
-    old=$(cd /tmp/prev && packaging/build-deb.sh)
-    old="/tmp/prev/$old"
-    echo "previous version for the upgrade test: $old"
+    if prev=$(cd /tmp/prev && packaging/build-deb.sh); then
+        old="/tmp/prev/$prev"
+        echo "previous version for the upgrade test: $old"
+    else
+        echo "WARNING: the previous commit builds no package, upgrade test skipped"
+    fi
 fi
 
 # The dependencies first, while systemd is known not to run: their own scripts must not meet the stand-in

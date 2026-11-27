@@ -5,8 +5,7 @@ Maintainer: @MAINTAINER@
 Installed-Size: @SIZE@
 Depends: python3 (>= 3.11), ffmpeg, openssl, passwd, systemd
 Recommends: python3-qrcode, vainfo
-Suggests: tesseract-ocr-deu, tesseract-ocr-eng
-Suggests: intel-media-va-driver | mesa-va-drivers | i965-va-driver-shaders, lego
+Suggests: intel-media-va-driver | mesa-va-drivers | i965-va-driver-shaders, lego, tesseract-ocr-eng, tesseract-ocr-deu
 Section: admin
 Priority: optional
 Description: small self-contained IP-KVM (browser, HDMI capture card, CH9329)
